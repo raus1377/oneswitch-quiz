@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneSwitch Quiz</title>
+<style>
+:root {
+  --paper: #f5f0e6;
+  --card: #fffdf8;
+  --ink: #1c1b19;
+  --muted: #5b574f;
+  --line: #d9d1c1;
+  --mark: #ffd23f;
+  --good: #1d6b35;
+  --bad: #a3271d;
+  --focus: #1846c7;
+  --size: 1.25rem;
+}
+body.dark {
+  --paper: #000;
+  --card: #111;
+  --ink: #fff;
+  --muted: #d0d0d0;
+  --line: #666;
+  --mark: #ffe600;
+  --good: #6fe08f;
+  --bad: #ff8a80;
+  --focus: #7fb0ff;
+}
+body.size-xl { --size: 1.6rem; }
+body.size-huge { --size: 2.1rem; }
+
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Verdana, "Segoe UI", Tahoma, sans-serif;
+  line-height: 1.5;
+}
+a { color: var(--focus); }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+[hidden] { display: none !important; }
+
+/* ---------- teacher view ---------- */
+#teacher { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+.brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-bottom: 3px solid var(--ink); padding-bottom: 10px; }
+.brand h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.5px; }
+.brand p { margin: 0; color: var(--muted); }
+.cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; margin-top: 22px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+label { font-weight: bold; }
+input[type=text], textarea, select {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 2px solid var(--ink); border-radius: 4px; padding: 8px 10px; width: 100%;
+}
+textarea { min-height: 380px; font-family: Consolas, "Courier New", monospace; font-size: 0.95rem; line-height: 1.45; resize: vertical; }
+.help { font-size: 0.9rem; color: var(--muted); margin: 6px 0 12px; }
+.help code { background: var(--card); border: 1px solid var(--line); padding: 0 4px; }
+#parseStatus { margin: 8px 0 0; font-weight: bold; }
+#parseStatus.bad { color: var(--bad); }
+#parseStatus.ok { color: var(--good); }
+#parseErrors { margin: 6px 0 0; padding-left: 20px; color: var(--bad); font-size: 0.9rem; }
+fieldset { border: 2px solid var(--line); border-radius: 6px; margin: 0 0 14px; padding: 10px 14px 12px; background: var(--card); }
+legend { font-weight: bold; padding: 0 6px; }
+.row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.row.wrap { flex-wrap: wrap; }
+.row label { font-weight: normal; }
+.row input[type=radio], .row input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
+.row input[type=range] { flex: 1; min-width: 80px; accent-color: var(--ink); }
+.row .val { flex: none; text-align: right; }
+.val { font-variant-numeric: tabular-nums; min-width: 4.5em; font-weight: bold; }
+.note { font-size: 0.85rem; color: var(--muted); margin: 2px 0 0; }
+.meter { position: relative; height: 16px; flex: 1; min-width: 80px; border: 2px solid var(--ink); background: var(--paper); }
+.meter > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ink); }
+.meter > b { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--bad); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+button {
+  font: inherit; cursor: pointer; border: 2px solid var(--ink); border-radius: 4px;
+  background: var(--card); color: var(--ink); padding: 9px 16px;
+}
+button.primary { background: var(--ink); color: var(--paper); font-weight: bold; }
+button:hover { box-shadow: 3px 3px 0 var(--ink); }
+.estimate { margin-top: 10px; font-size: 0.9rem; }
+footer.small { margin-top: 30px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+
+/* ---------- learner view ---------- */
+#learner { min-height: 100vh; display: flex; flex-direction: column; font-size: var(--size); }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 18px; border-bottom: 3px solid var(--ink); font-size: 1rem;
+}
+.lamp { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.lamp i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
+.lamp.on i { background: var(--mark); }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; }
+.dots span.done { background: var(--ink); }
+.dots span.now { background: var(--mark); }
+#stage { flex: 1; padding: 24px 18px 30px; max-width: 980px; width: 100%; margin: 0 auto; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#stage.no-pointer { cursor: default; }
+.card { background: var(--card); border: 3px solid var(--ink); border-radius: 8px; padding: 22px 24px; }
+#startCard { text-align: center; padding: 50px 24px; }
+#startCard h2, #doneCard h2 { font-size: 1.5em; margin: 0 0 12px; }
+.big { font-size: 1.25em; font-weight: bold; }
+.sub { color: var(--muted); font-size: 0.75em; }
+#qText { font-size: 1.2em; font-weight: bold; margin: 0 0 18px; }
+#options { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+#options li {
+  display: flex; align-items: center; gap: 16px;
+  border: 3px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--paper);
+  position: relative; overflow: hidden;
+}
+#options li .letter {
+  flex: none; width: 2em; height: 2em; display: grid; place-items: center;
+  border: 3px solid var(--ink); border-radius: 50%; font-weight: bold; background: var(--card);
+}
+#options li.extra { border-style: dashed; color: var(--muted); }
+#options li.lit { border-color: var(--ink); background: var(--mark); color: #000; outline: 4px solid var(--ink); outline-offset: 2px; }
+#options li.lit .letter { background: #fff; border-color: #000; color: #000; }
+#options li .hold { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--ink); }
+body.holding #options li.lit .hold { width: 100%; transition: width var(--hold, 0ms) linear; }
+#hint { margin: 16px 0 0; color: var(--muted); font-size: 0.8em; min-height: 1.5em; }
+#fbCard .verdict { font-size: 1.4em; font-weight: bold; margin: 0 0 8px; }
+#fbCard .verdict.good { color: var(--good); }
+#fbCard .verdict.bad { color: var(--bad); }
+#fbCard .next { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line); font-weight: bold; }
+#stepBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 18px 18px; max-width: 980px; width: 100%; margin: 0 auto; }
+#stepBtns button { font-size: 1.2em; padding: 22px; font-weight: bold; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+.stats div { border: 2px solid var(--ink); border-radius: 6px; padding: 10px 12px; }
+.stats b { display: block; font-size: 1.4em; }
+.stats span { font-size: 0.7em; color: var(--muted); }
+table.review { width: 100%; border-collapse: collapse; font-size: 0.7em; margin-top: 10px; }
+table.review th, table.review td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+td.good { color: var(--good); font-weight: bold; }
+td.bad { color: var(--bad); font-weight: bold; }
+.done-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; font-size: 0.75em; }
+#pausedCard { text-align: center; padding: 40px 24px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<script type="application/json" id="quiz-data">null</script>
+
+<!-- Teacher view: write the quiz, pick switch settings, export -->
+<main id="teacher">
+  <div class="brand">
+    <h1>OneSwitch Quiz</h1>
+    <p>Practice quizzes a learner can answer with one button.</p>
+  </div>
+
+  <div class="cols">
+    <section aria-labelledby="h-questions">
+      <h2 id="h-questions">1. Questions</h2>
+      <label for="title">Quiz name</label>
+      <input type="text" id="title" value="Plants and sunlight">
+      <p class="help">
+        Write one question per block. <code>Q:</code> starts a question,
+        <code>-</code> is a wrong answer, <code>*</code> is the right one,
+        <code>Why:</code> is an optional explanation read after the answer.
+      </p>
+      <label for="src" class="sr-only">Quiz text</label>
+      <textarea id="src" spellcheck="false" aria-describedby="parseStatus"></textarea>
+      <p id="parseStatus" role="status"></p>
+      <ul id="parseErrors"></ul>
+      <div class="actions">
+        <button type="button" id="sampleBtn">Load the sample quiz</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-switch">
+      <h2 id="h-switch">2. How the learner presses</h2>
+
+      <fieldset>
+        <legend>Scanning</legend>
+        <div class="row">
+          <input type="radio" name="mode" id="modeAuto" value="auto">
+          <label for="modeAuto">One switch: answers light up in turn, press to pick</label>
+        </div>
+        <div class="row">
+          <input type="radio" name="mode" id="modeStep" value="step">
+          <label for="modeStep">Two switches: one moves the light, the other picks</label>
+        </div>
+        <div class="row">
+          <label for="scanMs">Time on each answer</label>
+          <input type="range" id="scanMs" min="800" max="6000" step="100">
+          <span class="val" id="scanMsVal"></span>
+        </div>
+        <div class="row">
+          <label for="maxLoops">Stop scanning after</label>
+          <select id="maxLoops" style="width:auto">
+            <option value="2">2 rounds</option>
+            <option value="3">3 rounds</option>
+            <option value="5">5 rounds</option>
+            <option value="0">never stop</option>
+          </select>
+        </div>
+        <p class="note">Stopping after a few rounds means the quiz waits for the learner instead of cycling forever while they rest.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Accidental presses</legend>
+        <div class="row">
+          <label for="ignoreMs">Ignore a second press within</label>
+          <input type="range" id="ignoreMs" min="0" max="2000" step="50">
+          <span class="val" id="ignoreMsVal"></span>
+        </div>
+        <p class="note">For tremor or a switch that bounces. Extra presses inside this window are counted but do nothing.</p>
+        <div class="row">
+          <label for="holdMs">Press must be held for</label>
+          <input type="range" id="holdMs" min="0" max="2000" step="50">
+          <span class="val" id="holdMsVal"></span>
+        </div>
+        <p class="note">0 means a tap is enough. A short hold stops bumps from picking an answer.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sound and display</legend>
+        <div class="row">
+          <input type="checkbox" id="speak">
+          <label for="speak">Read questions and answers aloud</label>
+        </div>
+        <div class="row">
+          <label for="rate">Speaking speed</label>
+          <input type="range" id="rate" min="0.6" max="1.5" step="0.05">
+          <span class="val" id="rateVal"></span>
+        </div>
+        <div class="row">
+          <input type="checkbox" id="tick">
+          <label for="tick">Soft tick when the light moves</label>
+        </div>
+        <div class="row wrap">
+          <label for="size">Text size</label>
+          <select id="size" style="width:auto">
+            <option value="large">Large</option>
+            <option value="xl">Extra large</option>
+            <option value="huge">Huge</option>
+          </select>
+          <label for="theme">Colours</label>
+          <select id="theme" style="width:auto">
+            <option value="paper">Light</option>
+            <option value="dark">Dark, high contrast</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sound switch (optional)</legend>
+        <div class="row">
+          <input type="checkbox" id="mic">
+          <label for="mic">A short sound into the microphone counts as a press</label>
+        </div>
+        <div class="row">
+          <label for="micLevel">Loudness needed</label>
+          <input type="range" id="micLevel" min="0.03" max="0.8" step="0.01">
+          <span class="val" id="micLevelVal"></span>
+        </div>
+        <div class="row">
+          <button type="button" id="micTest">Test microphone</button>
+          <div class="meter" aria-hidden="true"><i id="micBar"></i><b id="micMark"></b></div>
+        </div>
+        <p class="note">Make the sound the learner will use. The bar should cross the red line for that sound, but not for normal room noise. Audio never leaves the device.</p>
+      </fieldset>
+
+      <p class="estimate" id="estimate"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="tryBtn">Start the quiz</button>
+        <button type="button" id="exportBtn">Download as one file</button>
+      </div>
+      <p class="note">The downloaded file opens straight into the quiz on any browser, with no internet, account or install. Send it by WhatsApp, email or USB.</p>
+    </section>
+  </div>
+
+  <footer class="small">
+    Switch keys: <b>Space</b> or <b>Enter</b>, a mouse click or a tap anywhere on the quiz screen. In two-switch mode, <b>Space</b> moves and <b>Enter</b> picks. <b>Esc</b> pauses.
+    Settings and the quiz text are kept in this browser only.
+  </footer>
+</main>
+
+<!-- Learner view -->
+<section id="learner" hidden aria-label="Quiz">
+  <div class="topbar">
+    <span id="progress">Ready</span>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <span class="lamp" id="lamp" aria-hidden="true"><i></i> switch</span>
+    <button type="button" id="pauseBtn">Pause (Esc)</button>
+  </div>
+
+  <div id="stage">
+    <div class="card" id="startCard">
+      <h2 id="startTitle"></h2>
+      <p class="big">Press your switch to start.</p>
+      <p class="sub" id="startHow"></p>
+    </div>
+
+    <div class="card" id="qCard" hidden>
+      <p id="qText"></p>
+      <ol id="options"></ol>
+      <p id="hint"></p>
+    </div>
+
+    <div class="card" id="fbCard" hidden>
+      <p class="verdict" id="fbVerdict"></p>
+      <p id="fbAnswer"></p>
+      <p id="fbWhy"></p>
+      <p class="next">Press your switch for the next question.</p>
+    </div>
+
+    <div class="card" id="pausedCard" hidden>
+      <p class="big">Paused</p>
+      <p class="sub">Press your switch to carry on.</p>
+      <div class="done-actions" style="justify-content:center">
+        <button type="button" id="toTeacher2">Back to settings</button>
+      </div>
+    </div>
+
+    <div class="card" id="doneCard" hidden>
+      <h2>Finished</h2>
+      <div class="stats" id="stats"></div>
+      <table class="review">
+        <thead><tr><th>#</th><th>Question</th><th>Picked</th><th></th><th>Time</th></tr></thead>
+        <tbody id="reviewBody"></tbody>
+      </table>
+      <div class="done-actions">
+        <button type="button" id="againBtn">Start again</button>
+        <button type="button" id="copyBtn">Copy results</button>
+        <button type="button" id="toTeacher">Back to settings</button>
+      </div>
+      <p class="sub" id="copyMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div id="stepBtns" hidden>
+    <button type="button" id="stepMove">Next</button>
+    <button type="button" id="stepPick">Pick</button>
+  </div>
+</section>
+
+<div id="live" class="sr-only" aria-live="assertive"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Keep a copy of this page as it was loaded, so "Download as one file"
+  // can write the same page back out with the quiz baked in.
+  var PAGE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LETTERS = 'ABCDEFGH';
+
+  var SAMPLE = [
+    'Q: Which part of a plant makes food using sunlight?',
+    '- Root',
+    '* Leaf',
+    '- Flower',
+    '- Seed',
+    'Why: Leaves hold chlorophyll, which catches sunlight for photosynthesis.',
+    '',
+    'Q: Which gas do plants take in to make food?',
+    '- Oxygen',
+    '- Nitrogen',
+    '* Carbon dioxide',
+    'Why: Plants take carbon dioxide from the air and give out oxygen.',
+    '',
+    'Q: Water travels from the roots to the leaves through the...',
+    '* Stem',
+    '- Petals',
+    '- Fruit',
+    'Why: The stem carries water and minerals up from the roots.',
+    '',
+    'Q: Which of these does a plant need for photosynthesis?',
+    '- Darkness',
+    '* Light',
+    '- Snow',
+    'Why: Photosynthesis runs on light energy, usually from the sun.',
+    '',
+    'Q: What do plants give out that we breathe in?',
+    '* Oxygen',
+    '- Smoke',
+    '- Carbon dioxide',
+    'Why: Oxygen is released during photosynthesis.'
+  ].join('\n');
+
+  var DEFAULTS = {
+    mode: 'auto', scanMs: 2000, maxLoops: 3,
+    ignoreMs: 300, holdMs: 0,
+    speak: true, rate: 1, tick: true,
+    size: 'large', theme: 'paper',
+    mic: false, micLevel: 0.18
+  };
+
+  var settings = load('oneswitch.settings', DEFAULTS);
+  var embedded = readEmbedded();
+
+  // ---------- storage ----------
+  function load(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw) return Object.assign({}, fallback, JSON.parse(raw));
+    } catch (e) { /* private mode or blocked storage */ }
+    return Object.assign({}, fallback);
+  }
+  function save() {
+    try {
+      localStorage.setItem('oneswitch.settings', JSON.stringify(settings));
+      localStorage.setItem('oneswitch.text', $('src').value);
+      localStorage.setItem('oneswitch.title', $('title').value);
+    } catch (e) { /* ignore */ }
+  }
+  function readEmbedded() {
+    try {
+      var data = JSON.parse($('quiz-data').textContent);
+      if (data && data.quiz && data.quiz.length) return data;
+    } catch (e) { /* not a downloaded quiz */ }
+    return null;
+  }
+
+  // ---------- parsing the quiz text ----------
+  function parse(text) {
+    var questions = [], errors = [], cur = null;
+    text.split(/\r?\n/).forEach(function (raw, n) {
+      var line = raw.trim(), m;
+      if (!line) return;
+      if ((m = line.match(/^q\s*[:.)]\s*(.+)$/i))) {
+        cur = { text: m[1].trim(), options: [], answer: -1, why: '' };
+        questions.push(cur);
+      } else if ((m = line.match(/^why\s*:\s*(.+)$/i))) {
+        if (!cur) errors.push('Line ' + (n + 1) + ': "Why:" needs a question above it.');
+        else cur.why = m[1].trim();
+      } else if ((m = line.match(/^([*\-])\s*(.+)$/))) {
+        if (!cur) { errors.push('Line ' + (n + 1) + ': answers need a "Q:" line above them.'); return; }
+        if (m[1] === '*') {
+          if (cur.answer >= 0) errors.push('Line ' + (n + 1) + ': question ' + questions.length + ' already has a right answer. Use * only once.');
+          else cur.answer = cur.options.length;
+        }
+        cur.options.push(m[2].trim());
+      } else {
+        errors.push('Line ' + (n + 1) + ': start the line with Q:, -, * or Why:  ("' + line.slice(0, 30) + '")');
+      }
+    });
+    questions.forEach(function (q, i) {
+      if (q.options.length < 2) errors.push('Question ' + (i + 1) + ' needs at least two answers.');
+      if (q.options.length > 6) errors.push('Question ' + (i + 1) + ' has ' + q.options.length + ' answers. Keep it to 6 or fewer so scanning stays short.');
+      if (q.answer < 0 && q.options.length) errors.push('Question ' + (i + 1) + ' has no right answer. Mark one with *.');
+    });
+    if (!questions.length && !errors.length) errors.push('Add at least one question.');
+    return { questions: questions, errors: errors };
+  }
+
+  function toText(quiz) {
+    return quiz.map(function (q) {
+      var lines = ['Q: ' + q.text];
+      q.options.forEach(function (o, i) { lines.push((i === q.answer ? '* ' : '- ') + o); });
+      if (q.why) lines.push('Why: ' + q.why);
+      return lines.join('\n');
+    }).join('\n\n');
+  }
+
+  var parsed = { questions: [], errors: [] };
+  function checkText() {
+    parsed = parse($('src').value);
+    var status = $('parseStatus'), list = $('parseErrors');
+    list.innerHTML = '';
+    if (parsed.errors.length) {
+      status.className = 'bad';
+      status.textContent = parsed.errors.length === 1 ? 'One thing to fix:' : parsed.errors.length + ' things to fix:';
+      parsed.errors.slice(0, 8).forEach(function (e) {
+        var li = document.createElement('li'); li.textContent = e; list.appendChild(li);
+      });
+    } else {
+      status.className = 'ok';
+      var n = parsed.questions.length;
+      status.textContent = n + (n === 1 ? ' question' : ' questions') + ' ready.';
+    }
+    $('tryBtn').disabled = $('exportBtn').disabled = parsed.errors.length > 0;
+    updateEstimate();
+  }
+
+  // ---------- settings form ----------
+  function secs(ms) { return (ms / 1000).toFixed(ms % 1000 ? 1 : 0) + ' s'; }
+
+  function fillForm() {
+    $('modeAuto').checked = settings.mode === 'auto';
+    $('modeStep').checked = settings.mode === 'step';
+    $('scanMs').value = settings.scanMs;
+    $('maxLoops').value = String(settings.maxLoops);
+    $('ignoreMs').value = settings.ignoreMs;
+    $('holdMs').value = settings.holdMs;
+    $('speak').checked = settings.speak;
+    $('rate').value = settings.rate;
+    $('tick').checked = settings.tick;
+    $('size').value = settings.size;
+    $('theme').value = settings.theme;
+    $('mic').checked = settings.mic;
+    $('micLevel').value = settings.micLevel;
+    showValues();
+  }
+
+  function readForm() {
+    settings.mode = $('modeStep').checked ? 'step' : 'auto';
+    settings.scanMs = +$('scanMs').value;
+    settings.maxLoops = +$('maxLoops').value;
+    settings.ignoreMs = +$('ignoreMs').value;
+    settings.holdMs = +$('holdMs').value;
+    settings.speak = $('speak').checked;
+    settings.rate = +$('rate').value;
+    settings.tick = $('tick').checked;
+    settings.size = $('size').value;
+    settings.theme = $('theme').value;
+    settings.mic = $('mic').checked;
+    settings.micLevel = +$('micLevel').value;
+    showValues();
+    applyLook();
+    save();
+  }
+
+  function showValues() {
+    $('scanMsVal').textContent = secs(settings.scanMs);
+    $('ignoreMsVal').textContent = settings.ignoreMs ? secs(settings.ignoreMs) : 'off';
+    $('holdMsVal').textContent = settings.holdMs ? secs(settings.holdMs) : 'off';
+    $('rateVal').textContent = settings.rate.toFixed(2) + 'x';
+    $('micLevelVal').textContent = Math.round(settings.micLevel * 100) + '%';
+    $('micMark').style.left = (settings.micLevel * 100) + '%';
+    $('rate').disabled = !settings.speak;
+    updateEstimate();
+  }
+
+  function applyLook() {
+    document.body.classList.toggle('dark', settings.theme === 'dark');
+    document.body.classList.toggle('size-xl', settings.size === 'xl');
+    document.body.classList.toggle('size-huge', settings.size === 'huge');
+  }
+
+  function updateEstimate() {
+    var el = $('estimate');
+    if (!parsed.questions.length || settings.mode !== 'auto') { el.textContent = ''; return; }
+    var most = 0;
+    parsed.questions.forEach(function (q) { most = Math.max(most, q.options.length); });
+    el.textContent = 'With these settings the light takes about ' + secs(most * settings.scanMs) +
+      ' to reach the last answer of the longest question (longer if answers are read aloud).';
+  }
+
+  // ---------- speech and sound ----------
+  var canSpeak = 'speechSynthesis' in window;
+  var audio = null;
+
+  function say(text, done) {
+    var called = false;
+    function finish() { if (!called) { called = true; if (done) done(); } }
+    if (!settings.speak || !canSpeak) { setTimeout(finish, 0); return; }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = settings.rate;
+    u.lang = document.documentElement.lang || 'en';
+    u.onend = finish;
+    u.onerror = finish;
+    // Some browsers never fire onend; don't let the quiz hang on that.
+    setTimeout(finish, 1200 + text.split(/\s+/).length * 450 / settings.rate);
+    window.speechSynthesis.speak(u);
+  }
+  function hush() { if (canSpeak) window.speechSynthesis.cancel(); }
+
+  function tick(freq) {
+    if (!settings.tick) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+      o.frequency.value = freq || 660;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t); o.stop(t + 0.1);
+    } catch (e) { /* no audio, fine */ }
+  }
+
+  function announce(text) {
+    // Screen reader users get the same words, even with speech off.
+    var live = $('live');
+    live.textContent = '';
+    setTimeout(function () { live.textContent = text; }, 30);
+  }
+
+  // ---------- the quiz itself ----------
+  var quiz = [], title = '';
+  var qi = 0, state = 'off', items = [], lit = -1, rounds = 0;
+  var timer = null, token = 0, pausedFrom = null;
+  var run = null;
+
+  function show(id) {
+    ['startCard', 'qCard', 'fbCard', 'doneCard', 'pausedCard'].forEach(function (c) { $(c).hidden = c !== id; });
+    $('stage').classList.toggle('no-pointer', id === 'doneCard' || id === 'pausedCard');
+    $('pauseBtn').hidden = id === 'doneCard' || id === 'startCard';
+  }
+
+  function openLearner(q, t) {
+    quiz = q; title = t || 'Quiz';
+    $('teacher').hidden = true;
+    $('learner').hidden = false;
+    $('startTitle').textContent = title;
+    $('startHow').textContent = howToPress();
+    $('stepBtns').hidden = settings.mode !== 'step';
+    $('progress').textContent = quiz.length + (quiz.length === 1 ? ' question' : ' questions');
+    drawDots();
+    state = 'start';
+    show('startCard');
+    applyLook();
+    if (settings.mic) startMic();
+    window.scrollTo(0, 0);
+  }
+
+  function howToPress() {
+    var ways = settings.mode === 'step'
+      ? ['Space moves the light', 'Enter picks', 'or use the two buttons below']
+      : ['Space', 'Enter', 'a click or tap anywhere'];
+    if (settings.mic) ways.push(settings.mode === 'step' ? 'a sound moves the light' : 'a short sound');
+    return ways.join(' · ');
+  }
+
+  function drawDots() {
+    var d = $('dots'); d.innerHTML = '';
+    quiz.forEach(function (_, i) {
+      var s = document.createElement('span');
+      if (run && i < run.answers.length) s.className = 'done';
+      else if (state !== 'start' && i === qi) s.className = 'now';
+      d.appendChild(s);
+    });
+  }
+
+  function begin() {
+    run = { started: Date.now(), presses: 0, ignored: 0, answers: [] };
+    qi = 0;
+    askQuestion(true);
+  }
+
+  function askQuestion(fresh) {
+    token++; clearTimeout(timer); hush();
+    var q = quiz[qi];
+    if (fresh) { run.qStart = Date.now(); run.qPresses = run.presses; }
+    state = 'reading'; lit = -1; rounds = 0;
+    items = q.options.map(function (o, i) { return { text: o, index: i }; });
+    items.push({ text: 'Hear the question again', repeat: true });
+
+    $('progress').textContent = 'Question ' + (qi + 1) + ' of ' + quiz.length;
+    $('qText').textContent = q.text;
+    var ol = $('options'); ol.innerHTML = '';
+    items.forEach(function (it, i) {
+      var li = document.createElement('li');
+      if (it.repeat) li.className = 'extra';
+      var badge = document.createElement('span');
+      badge.className = 'letter';
+      badge.textContent = it.repeat ? '\u21BB' : LETTERS[i];
+      var txt = document.createElement('span');
+      txt.textContent = it.text;
+      var bar = document.createElement('span');
+      bar.className = 'hold';
+      li.appendChild(badge); li.appendChild(txt); li.appendChild(bar);
+      ol.appendChild(li);
+    });
+    $('hint').textContent = settings.mode === 'step'
+      ? 'Move the light with Next, then press Pick.'
+      : 'Listen to the question. The answers will light up one at a time.';
+    show('qCard');
+    drawDots();
+
+    var my = token;
+    var words = q.text.split(/\s+/).length;
+    var spoken = 'Question ' + (qi + 1) + '. ' + q.text;
+    if (!settings.speak) announce(spoken);
+    say(spoken, function () {
+      if (my !== token || state !== 'reading') return;
+      if (settings.mode === 'step') { announce('Press Next to move through the answers.'); return; }
+      // Give a moment to read before the light starts moving.
+      var pause = settings.speak ? 700 : Math.max(1500, words * 320);
+      timer = setTimeout(function () {
+        if (my === token && state === 'reading') startScan();
+      }, pause);
+    });
+  }
+
+  function startScan() {
+    state = 'scanning';
+    $('hint').textContent = settings.mode === 'step'
+      ? 'Next moves the light. Pick chooses the lit answer.'
+      : 'Press your switch when the answer you want is lit.';
+    moveLight();
+  }
+
+  function moveLight() {
+    token++; clearTimeout(timer);
+    var my = token;
+    lit++;
+    if (lit >= items.length) {
+      lit = 0; rounds++;
+      if (settings.mode === 'auto' && settings.maxLoops && rounds >= settings.maxLoops) { restWait(); return; }
+    }
+    paintLight();
+    tick(items[lit].repeat ? 520 : 660);
+    var it = items[lit];
+    var words = it.repeat ? it.text : LETTERS[lit] + '. ' + it.text;
+    if (!settings.speak) announce(words);
+    if (settings.mode === 'step') { say(words); return; }
+
+    // Move on only when the minimum time has passed AND the reading is done,
+    // so a slow voice never gets cut off halfway through an answer.
+    var spoke = !settings.speak, waited = false;
+    function go() { if (spoke && waited && my === token && state === 'scanning') moveLight(); }
+    timer = setTimeout(function () { waited = true; go(); }, settings.scanMs);
+    say(words, function () { spoke = true; go(); });
+  }
+
+  function paintLight() {
+    var lis = $('options').children;
+    for (var i = 0; i < lis.length; i++) lis[i].classList.toggle('lit', i === lit);
+    if (lis[lit] && lis[lit].scrollIntoView) lis[lit].scrollIntoView({ block: 'nearest' });
+  }
+
+  function restWait() {
+    state = 'resting'; lit = -1; paintLight();
+    $('hint').textContent = 'Scanning has stopped for now. Press your switch to start again.';
+    say('Press your switch when you are ready to start again.');
+    if (!settings.speak) announce('Scanning stopped. Press your switch to start again.');
+  }
+
+  function pick(i) {
+    token++; clearTimeout(timer); hush();
+    var it = items[i];
+    if (it.repeat) { askQuestion(false); return; }
+    var q = quiz[qi];
+    var right = it.index === q.answer;
+    run.answers.push({
+      q: q.text, picked: it.text, answer: q.options[q.answer], right: right,
+      ms: Date.now() - run.qStart, presses: run.presses - run.qPresses
+    });
+    tick(right ? 880 : 300);
+    state = 'feedback';
+    $('fbVerdict').textContent = right ? 'Right!' : 'Not this time';
+    $('fbVerdict').className = 'verdict ' + (right ? 'good' : 'bad');
+    $('fbAnswer').textContent = right
+      ? 'You picked: ' + it.text
+      : 'You picked: ' + it.text + '. The answer is: ' + q.options[q.answer] + '.';
+    $('fbWhy').textContent = q.why || '';
+    show('fbCard');
+    drawDots();
+    var line = (right ? 'Right. ' : 'Not this time. The answer is ' + q.options[q.answer] + '. ') +
+      (q.why ? q.why + ' ' : '') + 'Press your switch to go on.';
+    if (!settings.speak) announce(line);
+    say(line);
+  }
+
+  function next() {
+    qi++;
+    if (qi >= quiz.length) finish(); else askQuestion(true);
+  }
+
+  function finish() {
+    token++; clearTimeout(timer);
+    state = 'done';
+    var right = run.answers.filter(function (a) { return a.right; }).length;
+    var total = Date.now() - run.started;
+    var stats = [
+      [right + ' / ' + quiz.length, 'right'],
+      [run.presses, 'switch presses used'],
+      [run.ignored, 'extra presses filtered out'],
+      [clock(total), 'total time']
+    ];
+    var box = $('stats'); box.innerHTML = '';
+    stats.forEach(function (s) {
+      var d = document.createElement('div');
+      var b = document.createElement('b'); b.textContent = s[0];
+      var sp = document.createElement('span'); sp.textContent = s[1];
+      d.appendChild(b); d.appendChild(sp); box.appendChild(d);
+    });
+    var body = $('reviewBody'); body.innerHTML = '';
+    run.answers.forEach(function (a, i) {
+      var tr = document.createElement('tr');
+      [String(i + 1), a.q, a.picked, a.right ? 'right' : 'answer: ' + a.answer, clock(a.ms)].forEach(function (v, c) {
+        var td = document.createElement('td'); td.textContent = v;
+        if (c === 3) td.className = a.right ? 'good' : 'bad';
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    $('progress').textContent = 'Done';
+    $('copyMsg').textContent = '';
+    show('doneCard');
+    drawDots();
+    var line = 'Finished. You got ' + right + ' out of ' + quiz.length + ' right.';
+    announce(line);
+    say(line);
+    stopMic();
+  }
+
+  function clock(ms) {
+    var s = Math.round(ms / 1000);
+    return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
+  }
+
+  function resultsText() {
+    var right = run.answers.filter(function (a) { return a.right; }).length;
+    var out = ['OneSwitch Quiz: ' + title,
+      'Score: ' + right + '/' + quiz.length,
+      'Switch presses: ' + run.presses + ' (' + run.ignored + ' extra presses filtered)',
+      'Time: ' + clock(Date.now() - run.started),
+      'Mode: ' + (settings.mode === 'auto' ? 'one switch, ' + secs(settings.scanMs) + ' per answer' : 'two switches'),
+      ''];
+    run.answers.forEach(function (a, i) {
+      out.push((i + 1) + '. ' + a.q + ' -> ' + a.picked + (a.right ? ' (right)' : ' (answer: ' + a.answer + ')') + ', ' + clock(a.ms));
+    });
+    return out.join('\n');
+  }
+
+  function pause() {
+    if (state === 'off' || state === 'start' || state === 'done' || state === 'paused') return;
+    token++; clearTimeout(timer); hush();
+    pausedFrom = state;
+    state = 'paused';
+    show('pausedCard');
+    announce('Paused. Press your switch to carry on.');
+  }
+
+  function resume() {
+    if (pausedFrom === 'feedback') { state = 'feedback'; show('fbCard'); say('Press your switch to go on.'); }
+    else askQuestion(false);
+    pausedFrom = null;
+  }
+
+  function exitToTeacher() {
+    token++; clearTimeout(timer); hush(); stopMic();
+    state = 'off';
+    $('learner').hidden = true;
+    $('teacher').hidden = false;
+    document.body.classList.remove('dark', 'size-xl', 'size-huge');
+    applyLook();
+  }
+
+  // ---------- the switch: one place every press goes through ----------
+  var lastPress = -Infinity, holdTimer = null;
+
+  function switchDown(kind) {
+    if (state === 'off') return;
+    if (settings.holdMs > 0 && (state === 'scanning' || state === 'reading')) {
+      clearTimeout(holdTimer);
+      document.body.style.setProperty('--hold', settings.holdMs + 'ms');
+      document.body.classList.add('holding');
+      holdTimer = setTimeout(function () {
+        holdTimer = null;
+        document.body.classList.remove('holding');
+        accept(kind);
+      }, settings.holdMs);
+    } else {
+      accept(kind);
+    }
+  }
+
+  function switchUp() {
+    if (holdTimer) {
+      // Let go too early: treat it as a bump, not a choice.
+      clearTimeout(holdTimer); holdTimer = null;
+      if (run) run.ignored++;
+    }
+    document.body.classList.remove('holding');
+  }
+
+  function accept(kind) {
+    var now = performance.now();
+    if (now - lastPress < settings.ignoreMs) { if (run) run.ignored++; return; }
+    lastPress = now;
+    if (run && state !== 'start' && state !== 'done') run.presses++;
+    var lamp = $('lamp');
+    lamp.classList.add('on');
+    setTimeout(function () { lamp.classList.remove('on'); }, 180);
+    handle(kind);
+  }
+
+  function handle(kind) {
+    switch (state) {
+      case 'start': begin(); break;
+      case 'feedback': next(); break;
+      case 'paused': resume(); break;
+      case 'resting': lit = -1; rounds = 0; startScan(); break;
+      case 'reading':
+        token++; clearTimeout(timer); hush();
+        if (settings.mode === 'step' && kind === 'pick') return;
+        startScan();
+        break;
+      case 'scanning':
+        if (settings.mode === 'step') {
+          if (kind === 'move') moveLight();
+          else if (lit >= 0) pick(lit);
+        } else if (lit >= 0) {
+          pick(lit);
+        }
+        break;
+    }
+  }
+
+  function kindFor(key) {
+    if (settings.mode === 'step') {
+      if (key === ' ' || key === 'ArrowDown' || key === 'ArrowRight') return 'move';
+      if (key === 'Enter') return 'pick';
+      return null;
+    }
+    return (key === ' ' || key === 'Enter') ? 'pick' : null;
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (state === 'off') return;
+    if (e.key === 'Escape') { e.preventDefault(); if (state === 'paused') resume(); else pause(); return; }
+    if (state === 'done') return; // let Tab/Enter work on the result buttons
+    var kind = kindFor(e.key);
+    if (!kind) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    switchDown(kind);
+  });
+  document.addEventListener('keyup', function (e) {
+    if (state === 'off' || state === 'done') return;
+    if (kindFor(e.key)) switchUp();
+  });
+
+  $('stage').addEventListener('pointerdown', function (e) {
+    if (state === 'off' || state === 'done') return;
+    if (e.target.closest('button, a, input, select, textarea')) return;
+    e.preventDefault();
+    switchDown(settings.mode === 'step' ? 'move' : 'pick');
+  });
+  $('stage').addEventListener('pointerup', switchUp);
+  $('stage').addEventListener('pointercancel', switchUp);
+  $('stage').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  [['stepMove', 'move'], ['stepPick', 'pick']].forEach(function (p) {
+    var b = $(p[0]);
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); switchDown(p[1]); });
+    b.addEventListener('pointerup', switchUp);
+    b.addEventListener('pointercancel', switchUp);
+    // keyboard on these buttons is already handled by the document listener
+    b.addEventListener('click', function (e) { e.preventDefault(); });
+  });
+
+  // ---------- microphone as a switch ----------
+  var mic = null;
+
+  function startMic(testOnly) {
+    if (mic) { mic.testOnly = !!testOnly; return Promise.resolve(); }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('This browser cannot use the microphone here.');
+      return Promise.resolve();
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false } })
+      .then(function (stream) {
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var an = ctx.createAnalyser();
+        an.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(an);
+        mic = { stream: stream, ctx: ctx, an: an, buf: new Float32Array(an.fftSize), loud: false, testOnly: !!testOnly, raf: 0 };
+        listen();
+      })
+      .catch(function () { alert('Microphone permission was not given, so the sound switch is off.'); });
+  }
+
+  function listen() {
+    if (!mic) return;
+    mic.an.getFloatTimeDomainData(mic.buf);
+    var sum = 0;
+    for (var i = 0; i < mic.buf.length; i++) sum += mic.buf[i] * mic.buf[i];
+    var level = Math.min(1, Math.sqrt(sum / mic.buf.length) * 5);
+    $('micBar').style.width = (level * 100) + '%';
+    // The read-aloud voice can reach the mic through speakers. Echo
+    // cancellation removes most of it; headphones or a higher level fix the rest.
+    if (!mic.testOnly) {
+      if (!mic.loud && level >= settings.micLevel) {
+        mic.loud = true;
+        switchDown(settings.mode === 'step' ? 'move' : 'pick');
+      } else if (mic.loud && level < settings.micLevel * 0.6) {
+        mic.loud = false;
+        switchUp();
+      }
+    }
+    mic.raf = requestAnimationFrame(listen);
+  }
+
+  function stopMic() {
+    if (!mic) return;
+    cancelAnimationFrame(mic.raf);
+    mic.stream.getTracks().forEach(function (t) { t.stop(); });
+    try { mic.ctx.close(); } catch (e) { /* already closed */ }
+    mic = null;
+    $('micBar').style.width = '0';
+    $('micTest').textContent = 'Test microphone';
+  }
+
+  // ---------- export ----------
+  function download() {
+    var data = { title: $('title').value.trim() || 'Quiz', quiz: parsed.questions, settings: settings };
+    var json = JSON.stringify(data).replace(/</g, '\\u003c');
+    var html = PAGE.replace(
+      /(<script type="application\/json" id="quiz-data">)[\s\S]*?(<\/script>)/,
+      function (_, open, close) { return open + json + close; }
+    );
+    var name = (data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quiz') + '.html';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ---------- wiring ----------
+  $('src').addEventListener('input', function () { checkText(); save(); });
+  $('title').addEventListener('input', save);
+  $('sampleBtn').addEventListener('click', function () {
+    $('src').value = SAMPLE; $('title').value = 'Plants and sunlight'; checkText(); save();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#teacher input, #teacher select'), function (el) {
+    if (el.id === 'src' || el.id === 'title') return;
+    el.addEventListener('input', readForm);
+    el.addEventListener('change', readForm);
+  });
+  $('micTest').addEventListener('click', function () {
+    if (mic) { stopMic(); return; }
+    startMic(true).then(function () { if (mic) $('micTest').textContent = 'Stop test'; });
+  });
+  $('tryBtn').addEventListener('click', function () {
+    stopMic();
+    if (!parsed.errors.length) openLearner(parsed.questions, $('title').value.trim());
+  });
+  $('exportBtn').addEventListener('click', function () { if (!parsed.errors.length) download(); });
+  $('pauseBtn').addEventListener('click', function () { if (state === 'paused') resume(); else pause(); });
+  $('againBtn').addEventListener('click', function () { openLearner(quiz, title); });
+  $('toTeacher').addEventListener('click', exitToTeacher);
+  $('toTeacher2').addEventListener('click', exitToTeacher);
+  $('copyBtn').addEventListener('click', function () {
+    var text = resultsText();
+    var done = function () { $('copyMsg').textContent = 'Copied. Paste it into a message to the teacher.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text) {
+    var t = document.createElement('textarea');
+    t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    t.remove();
+  }
+
+  // ---------- start ----------
+  if (embedded) {
+    settings = Object.assign({}, DEFAULTS, embedded.settings || {});
+    $('title').value = embedded.title || 'Quiz';
+    $('src').value = toText(embedded.quiz);
+  } else {
+    var savedText = null, savedTitle = null;
+    try { savedText = localStorage.getItem('oneswitch.text'); savedTitle = localStorage.getItem('oneswitch.title'); } catch (e) { /* ignore */ }
+    $('src').value = savedText || SAMPLE;
+    if (savedTitle) $('title').value = savedTitle;
+  }
+  fillForm();
+  applyLook();
+  checkText();
+  if (embedded && !parsed.errors.length) openLearner(parsed.questions, $('title').value);
+})();
+</script>
+</body>
+</html>

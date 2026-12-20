@@ -1,0 +1,27 @@
+This is OneSwitch Quiz. It is a practice quiz for students who can press only one button. For example, a student with cerebral palsy, a spinal injury, or a strong tremor.
+
+Most online quizzes expect you to aim a mouse or tap small targets. Many of these students have to wait for a helper to click for them. So practice is slow, and the answers are not fully their own.
+
+A teacher writes the questions in plain text. Q starts a question. A dash is a wrong answer, and a star marks the right one. The page checks the format while you type. If the right answer is missing, it says exactly which question to fix.
+
+Next, the teacher sets up the switch. How long each answer stays lit. How many rounds before scanning rests, so the learner is never rushed. And two filters for accidental presses. A second press that comes too fast is ignored. Or a press can be required to be held for a moment.
+
+Now the learner's view. One big question, large text, high contrast. Any press of the switch starts the quiz. That can be the space bar, a click, a tap, an adapted switch, or even a short sound into the microphone.
+
+The answers light up one at a time in bright yellow, and each one can be read aloud. When the answer they want is lit, the learner presses once. That's it. No aiming.
+
+They get feedback right away, with a short explanation. One more press moves on to the next question.
+
+If they missed what the question said, the last option reads the question again, so nobody gets stuck.
+
+Here the learner's hand presses twice by accident. The second press is filtered out, and it is counted, so the teacher can see how often it happens and adjust the settings.
+
+The rest of the quiz works the same way. One press per answer, at the learner's own pace.
+
+At the end there is a summary. The score, how many presses it took, how many accidental presses were filtered, and the time for every question. The learner can copy this and send it to their teacher.
+
+Finally, the whole quiz downloads as one small HTML file, about forty five kilobytes. It opens in any browser with no internet, no account and no install. A teacher can share it over WhatsApp, email, or a USB stick.
+
+Some honest limits. Voices depend on the device. The sound switch needs calibrating in a noisy room. And it still needs testing with real switch users and special educators. That is my next step.
+
+One button. One press per answer. That is OneSwitch Quiz.
